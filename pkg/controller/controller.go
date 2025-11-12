@@ -2,8 +2,10 @@ package controller
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"os/signal"
 	"sync"
@@ -240,6 +242,7 @@ func (controller *Controller) configureClient(credentials map[string]string) err
 	password := string(credentials[common.PasswordSecretKey])
 	apiAddr := string(credentials[common.APIAddressConfigKey])
 	secondaryapiAddr := string(credentials[common.APIAddressBConfigKey])
+	ignoreCertCheck := string(credentials[common.IgnoreCertCheckKey])
 
 	if len(username) == 0 {
 		return status.Error(codes.InvalidArgument, fmt.Sprintf("(%s) is missing from secrets", common.UsernameSecretKey))
@@ -259,6 +262,17 @@ func (controller *Controller) configureClient(credentials map[string]string) err
 		apiAddresses = append(apiAddresses, secondaryapiAddr)
 	}
 	klog.InfoS("using API", "addresses", apiAddresses)
+
+	// Conditionally disable TLS verification if ignoreCertCheck is set to "true"
+	if ignoreCertCheck == "true" {
+		if tr, ok := controller.client.HTTPClient.Transport.(*http.Transport); ok {
+			if tr.TLSClientConfig == nil {
+				tr.TLSClientConfig = &tls.Config{}
+			}
+			tr.TLSClientConfig.InsecureSkipVerify = true
+			klog.Warning("TLS certificate verification is disabled (ignoreCertCheck=true). This is INSECURE and should only be used for testing with self-signed or invalid certificates.")
+		}
+	}
 
 	controller.client.StoreCredentials(apiAddresses, "", username, password)
 

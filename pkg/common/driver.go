@@ -46,6 +46,7 @@ const (
 	TopologyFCInitiatorLabel  = "fc-address"
 	TopologyNodeIdentifier    = "node-id"
 	TopologyNodeIDKey         = TopologyInitiatorPrefix + "/" + TopologyNodeIdentifier
+	IgnoreCertCheckKey        = "ignoreCertCheck"
 
 	MaximumLUN            = 255
 	VolumeNameMaxLength   = 31
